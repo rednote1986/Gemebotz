@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fruit Color Adventure - Kids Learning Game</title>
+    <style>
+        :root {
+            --primary: #FF6B6B;
+            --secondary: #4ECDC4;
+            --accent: #FFE66D;
+            --bg: #F7FFF7;
+            --text: #1A535C;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            color: var(--text);
+        }
+
+        /* Canvas for Fireworks */
+        #canvas-fireworks {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        #game-container {
+            position: relative;
+            background: white;
+            padding: 2rem;
+            border-radius: 40px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.1);
+            text-align: center;
+            width: 90%;
+            max-width: 500px;
+            border: 8px solid var(--secondary);
+            z-index: 5;
+        }
+
+        .header-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+
+        #score-display {
+            color: var(--secondary);
+            background: #f0fdfa;
+            padding: 5px 15px;
+            border-radius: 20px;
+            border: 2px solid #e0f2f1;
+        }
+
+        .fruit-img {
+            font-size: 120px;
+            margin: 10px 0;
+            filter: drop-shadow(0 10px 10px rgba(0,0,0,0.1));
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+
+        .timer {
+            font-size: 3.5rem;
+            font-weight: 900;
+            color: var(--primary);
+            text-shadow: 2px 2px 0px #fff;
+            transition: transform 0.2s;
+        }
+
+        .options {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 25px;
+        }
+
+        button {
+            padding: 20px;
+            font-size: 1.4rem;
+            font-weight: bold;
+            border: 3px solid transparent;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            background: #f8f9fa;
+            color: var(--text);
+            box-shadow: 0 5px 0 #ddd;
+        }
+
+        button:hover { 
+            transform: translateY(-3px);
+            background: white;
+            border-color: var(--secondary);
+        }
+
+        button:active { 
+            transform: translateY(2px);
+            box-shadow: 0 0 0 #ddd;
+        }
+
+        .correct { 
+            background-color: #A8E6CF !important; 
+            border-color: #2d6a4f !important;
+            color: #1b4332 !important;
+            box-shadow: 0 5px 0 #74c69d !important;
+        }
+
+        .wrong { 
+            background-color: #FF8B94 !important; 
+            border-color: #a4161a !important;
+            color: #590d22 !important;
+            box-shadow: 0 5px 0 #ff5d6a !important;
+        }
+        
+        #progress-bar {
+            width: 100%;
+            height: 15px;
+            background: #eee;
+            border-radius: 10px;
+            margin: 20px 0;
+            overflow: hidden;
+        }
+
+        #progress-fill {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, var(--secondary), #81E6D9);
+            border-radius: 10px;
+            transition: width 0.5s ease-out;
+        }
+
+        .hidden { display: none; }
+
+        .btn-start {
+            background: var(--primary);
+            color: white;
+            padding: 20px 50px;
+            font-size: 2rem;
+            box-shadow: 0 8px 0 #c0392b;
+            margin-top: 20px;
+        }
+        
+        .btn-start:hover {
+            background: #ff5252;
+        }
+    </style>
+</head>
+<body>
+
+<canvas id="canvas-fireworks"></canvas>
+
+<div id="game-container">
+    <!-- Welcome Screen -->
+    <div id="start-screen">
+        <h1 style="font-size: 2.5rem; color: var(--primary); margin-bottom: 0;">FRUIT COLORS</h1>
+        <p style="margin-top: 5px; font-weight: bold; color: var(--secondary);">Global Education Edition</p>
+        <div class="fruit-img">🍎</div>
+        <p style="font-size: 1.2rem;">Can you guess all the colors?</p>
+        <button class="btn-start" onclick="startGame()">START GAME</button>
+    </div>
+
+    <!-- Gameplay Screen -->
+    <div id="quiz-screen" class="hidden">
+        <div class="header-info">
+            <span>Task <span id="current-num">1</span>/5</span>
+            <span id="score-display">Score: 0</span>
+        </div>
+        <div id="progress-bar"><div id="progress-fill"></div></div>
+        <div class="timer" id="timer">5</div>
+        <div class="fruit-img" id="fruit">🍎</div>
+        <h2 id="question" style="margin: 0; font-size: 1.8rem;">What color is this?</h2>
+        <div class="options" id="options"></div>
+    </div>
+
+    <!-- Final Score Screen -->
+    <div id="final-screen" class="hidden">
+        <h1 id="final-title" style="color: var(--primary); font-size: 2.5rem;">AMAZING!</h1>
+        <div class="fruit-img">🏆</div>
+        <h2 id="final-score-text" style="font-size: 2rem;">Your Score: 0</h2>
+        <p id="final-message" style="font-size: 1.3rem; margin-bottom: 30px;">You are a Color Master!</p>
+        <button class="btn-start" onclick="location.reload()">PLAY AGAIN</button>
+    </div>
+</div>
+
+<script>
+    const quizData = [
+        { fruit: "🍎", name: "Apple", color: "Red", options: ["Red", "Blue", "Yellow", "Green"] },
+        { fruit: "🍌", name: "Banana", color: "Yellow", options: ["Purple", "Yellow", "Black", "White"] },
+        { fruit: "🍊", name: "Orange", color: "Orange", options: ["Green", "Brown", "Orange", "Red"] },
+        { fruit: "🍇", name: "Grapes", color: "Purple", options: ["Purple", "Blue", "Yellow", "Red"] },
+        { fruit: "🥑", name: "Avocado", color: "Green", options: ["Pink", "Green", "Orange", "White"] }
+    ];
+
+    let currentTask = 0;
+    let score = 0;
+    let timeLeft = 5;
+    let timerInterval;
+    const synth = window.speechSynthesis;
+
+    // Female Narrator Voice Setup
+    function speak(text) {
+        synth.cancel(); // Stop any current speech
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'en-US';
+        utter.pitch = 1.3; // High pitch for friendly female voice
+        utter.rate = 1.0;
+        synth.speak(utter);
+    }
+
+    function startGame() {
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('quiz-screen').classList.remove('hidden');
+        loadTask();
+    }
+
+    function startTimer() {
+        timeLeft = 5;
+        const timerEl = document.getElementById('timer');
+        timerEl.innerText = timeLeft;
+        timerEl.style.color = "var(--primary)";
+        
+        clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            timerEl.innerText = timeLeft;
+            
+            // Pulse animation
+            timerEl.style.transform = "scale(1.3)";
+            setTimeout(() => timerEl.style.transform = "scale(1)", 200);
+
+            if(timeLeft <= 2) timerEl.style.color = "#ff0000";
+
+            if(timeLeft <= 0) {
+                clearInterval(timerInterval);
+                checkAnswer(null); 
+            }
+        }, 1000);
+    }
+
+    function loadTask() {
+        if(currentTask >= quizData.length) {
+            endGame();
+            return;
+        }
+
+        const data = quizData[currentTask];
+        document.getElementById('fruit').innerText = data.fruit;
+        document.getElementById('current-num').innerText = currentTask + 1;
+        document.getElementById('progress-fill').style.width = `${(currentTask / quizData.length) * 100}%`;
+        
+        const optionsDiv = document.getElementById('options');
+        optionsDiv.innerHTML = '';
+        
+        // Shuffle options
+        [...data.options].sort(() => Math.random() - 0.5).forEach(opt => {
+            const btn = document.createElement('button');
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(opt, btn);
+            optionsDiv.appendChild(btn);
+        });
+
+        speak(`Task number ${currentTask + 1}. Look at the ${data.name}. What color is it?`);
+        startTimer();
+    }
+
+    function checkAnswer(answer, btn) {
+        clearInterval(timerInterval);
+        const correctColor = quizData[currentTask].color;
+        
+        if(answer === correctColor) {
+            score += 20;
+            if(btn) btn.classList.add('correct');
+            document.getElementById('score-display').innerText = `Score: ${score}`;
+            speak("Wow! That's correct! Great job!");
+            playFunnySound('win');
+        } else {
+            if(btn) btn.classList.add('wrong');
+            const msg = answer === null ? "Time is up! Let's try the next one." : "Oh no! That's not quite right.";
+            speak(msg);
+            playFunnySound('fail');
+        }
+
+        setTimeout(() => {
+            currentTask++;
+            loadTask();
+        }, 2500);
+    }
+
+    // Synthesized funny sounds
+    function playFunnySound(type) {
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if(type === 'win') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(523, audioCtx.currentTime); // C5
+            osc.frequency.exponentialRampToValueAtTime(1046, audioCtx.currentTime + 0.3); // C6
+        } else {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(40, audioCtx.currentTime + 0.5);
+        }
+
+        osc.start();
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.5);
+        osc.stop(audioCtx.currentTime + 0.5);
+    }
+
+    // --- Fireworks Canvas Logic ---
+    const canvas = document.getElementById('canvas-fireworks');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+
+    window.addEventListener('resize', () => {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+    });
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    class Particle {
+        constructor() {
+            this.x = canvas.width / 2;
+            this.y = canvas.height / 2;
+            this.vx = (Math.random() - 0.5) * 20;
+            this.vy = (Math.random() - 0.5) * 20;
+            this.radius = Math.random() * 6 + 2;
+            this.color = `hsl(${Math.random() * 360}, 100%, 50%)`;
+            this.alpha = 1;
+        }
+        draw() {
+            ctx.save();
+            ctx.globalAlpha = this.alpha;
+            ctx.fillStyle = this.color;
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+        update() {
+            this.x += this.vx;
+            this.y += this.vy;
+            this.vy += 0.2; // gravity
+            this.alpha -= 0.01;
+        }
+    }
+
+    function animateFireworks() {
+        if (particles.length === 0) return;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (let i = particles.length - 1; i >= 0; i--) {
+            particles[i].update();
+            particles[i].draw();
+            if (particles[i].alpha <= 0) particles.splice(i, 1);
+        }
+        requestAnimationFrame(animateFireworks);
+    }
+
+    function triggerFireworks() {
+        for (let i = 0; i < 150; i++) particles.push(new Particle());
+        animateFireworks();
+    }
+
+    function endGame() {
+        document.getElementById('quiz-screen').classList.add('hidden');
+        document.getElementById('final-screen').classList.remove('hidden');
+        document.getElementById('final-score-text').innerText = `Your Final Score: ${score}`;
+        
+        let finalMsg = "";
+        if(score === 100) {
+            document.getElementById('final-title').innerText = "PERFECT SCORE! 🌟";
+            finalMsg = "Incredible! You know all the fruit colors!";
+        } else if (score >= 60) {
+            document.getElementById('final-title').innerText = "GREAT JOB! 👍";
+            finalMsg = "You're very smart! Almost perfect!";
+        } else {
+            document.getElementById('final-title').innerText = "WELL DONE! 😊";
+            finalMsg = "Nice practice! Let's play again to get more points!";
+        }
+
+        document.getElementById('final-message').innerText = finalMsg;
+        speak(`Congratulations! Game finished. Your score is ${score}. ${finalMsg}`);
+        
+        // Explosion effects
+        triggerFireworks();
+        setTimeout(triggerFireworks, 600);
+        setTimeout(triggerFireworks, 1200);
+    }
+</script>
+</body>
+</html>
+
